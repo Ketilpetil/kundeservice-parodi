@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KjøpLyst Kundeservice — vi hjelper deg (teoretisk sett)</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171b2e; --panel2:#1f2440; --ink:#e8eaf6; --muted:#8b90b3;
+    --accent:#5eead4; --accent2:#a78bfa; --bot:#232948; --user:#2dd4bf22; --danger:#f87171;
+    --chip:#262c4d;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  body{background:radial-gradient(1200px 600px at 50% -10%, #232948 0%, var(--bg) 60%); color:var(--ink); min-height:100vh; display:flex; justify-content:center;}
+  #app{width:100%; max-width:760px; min-height:100vh; display:flex; flex-direction:column; padding:14px;}
+  header{display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--panel); border:1px solid #ffffff14; border-radius:16px;}
+  .logo{font-size:26px;}
+  .h-title{font-weight:700; font-size:17px;}
+  .h-sub{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block; box-shadow:0 0 8px #4ade80;}
+  .badge{margin-left:auto; text-align:right; font-size:11px; color:var(--muted); line-height:1.5;}
+  .badge b{color:var(--accent); font-family:ui-monospace,monospace;}
+  #round{color:var(--accent2); font-weight:700;}
+
+  /* start screen */
+  #start{flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; padding:20px 4px;}
+  #start h1{font-size:26px; text-align:center;}
+  #start p{text-align:center; color:var(--muted); font-size:14px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;}
+  .card{background:var(--panel); border:1px solid #ffffff14; border-radius:14px; padding:16px; cursor:pointer; transition:.15s; text-align:left; color:var(--ink);}
+  .card:hover{transform:translateY(-3px); border-color:var(--accent); background:var(--panel2);}
+  .card .ic{font-size:24px;}
+  .card .t{font-weight:700; margin-top:8px; font-size:15px;}
+  .card .d{font-size:12px; color:var(--muted); margin-top:4px;}
+  .disclaimer{text-align:center; font-size:11px; color:#565b7d;}
+
+  /* chat */
+  #chat{flex:1; display:none; flex-direction:column; gap:10px; padding:14px 0;}
+  #depthbar{background:var(--panel); border:1px solid #ffffff14; border-radius:12px; padding:8px 12px; font-size:12px; color:var(--muted);}
+  #depthbar .track{height:6px; background:#ffffff12; border-radius:99px; margin-top:6px; overflow:hidden;}
+  #depthbar .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--danger)); transition:width .5s;}
+  #log{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:6px 4px; scroll-behavior:smooth;}
+  .msg{max-width:82%; padding:10px 14px; border-radius:16px; font-size:14px; line-height:1.5; white-space:pre-wrap; animation:pop .18s ease-out;}
+  @keyframes pop{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .bot{align-self:flex-start; background:var(--bot); border:1px solid #ffffff10; border-bottom-left-radius:4px;}
+  .user{align-self:flex-end; background:var(--user); border:1px solid #2dd4bf44; border-bottom-right-radius:4px;}
+  .sys{align-self:center; background:none; color:var(--muted); font-size:11.5px; text-align:center;}
+  .who{font-size:10.5px; color:var(--muted); margin-bottom:3px; display:flex; gap:6px; align-items:center;}
+  .model-tag{font-family:ui-monospace,monospace; color:var(--accent); font-size:10px; border:1px solid #5eead433; padding:0 5px; border-radius:99px;}
+  .typing{display:inline-flex; gap:4px; padding:4px 2px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--muted); animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,60%,100%{opacity:.25; transform:none;} 30%{opacity:1; transform:translateY(-3px);}}
+  .queue{align-self:stretch; background:var(--panel); border:1px dashed var(--accent2); border-radius:14px; padding:14px; text-align:center; font-size:13px; line-height:1.8;}
+  .queue .big{font-size:24px; font-weight:800; color:var(--accent2); font-family:ui-monospace,monospace;}
+  .resolved{align-self:stretch; background:#14532d55; border:1px solid #4ade8088; border-radius:14px; padding:14px; font-size:14px; line-height:1.6;}
+  #chips{display:flex; flex-wrap:wrap; gap:8px; padding:4px 2px;}
+  .chip{background:var(--chip); border:1px solid #ffffff1c; color:var(--ink); border-radius:99px; padding:8px 14px; font-size:13px; cursor:pointer; transition:.15s;}
+  .chip:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-2px);}
+  #inputrow{display:flex; gap:8px; padding:10px; background:var(--panel); border:1px solid #ffffff14; border-radius:16px;}
+  #in{flex:1; background:transparent; border:none; outline:none; color:var(--ink); font-size:14px;}
+  #send{background:var(--accent); color:#06251f; border:none; border-radius:10px; padding:9px 18px; font-weight:700; cursor:pointer;}
+  #send:hover{filter:brightness(1.1);}
+  #home{background:none; border:1px solid #ffffff22; color:var(--muted); border-radius:10px; padding:9px 12px; cursor:pointer; font-size:12px;}
+  footer{text-align:center; font-size:10.5px; color:#4a4f70; padding:8px 0 4px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">🛒</div>
+    <div>
+      <div class="h-title">KjøpLyst Kundeservice</div>
+      <div class="h-sub"><span class="dot"></span> Kåre (AI) er online — alltid. Svarer — aldri.</div>
+    </div>
+    <div class="badge">
+      lokal modell: <b>kjopeliten-0.3b</b><br>
+      samtale <span id="round">#1</span> · dybde <span id="depthlbl">0</span>
+    </div>
+  </header>
+
+  <div id="start">
+    <h1>Hva kan vi hjelpe deg med i dag?</h1>
+    <p>Velg en kategori. Alle kategorier fører videre til flere kategorier. Det er slik systemet er designet.</p>
+    <div class="grid" id="catgrid"></div>
+    <div class="disclaimer">🤖 Parodi — ingen faktisk kundeservice ble skadet. Denne samtalen brukes til å trene modellen vår. (Den blir ikke bedre.)</div>
+  </div>
+
+  <div id="chat">
+    <div id="depthbar">
+      🕸️ Dybde i labyrinten: nivå <b id="depthnum">0</b> / 20
+      <div class="track"><div class="fill" id="depthfill"></div></div>
+    </div>
+    <div id="log"></div>
+    <div id="chips"></div>
+    <div id="inputrow">
+      <button id="home" title="Til kategorier">🏠</button>
+      <input id="in" placeholder="Skriv til Kåre… (han leser ikke, men skriv likevel)" autocomplete="off">
+      <button id="send">Send</button>
+    </div>
+  </div>
+
+  <footer>KjøpLyst AS · Org.nr 000 000 000 · "Vi løser problemene dine — teoretisk sett." · Laget som parodi, 100% lokal modell, 0% mennesker</footer>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   KjøpLyst Kundeservice-parodi
+   "kjopeliten-0.3b" — en bitteliten lokal n-gram-modell som
+   genererer stadig mer meningsløs tekst jo dypere du går.
+   ========================================================= */
+
+// ---------- Den lille modellen ----------
+const CORPUS = [
+  "Kunden har alltid rett bortsett fra akkurat nå",
+  "Vi tar denne saken videre til avdelingen for videreføring",
+  "Ifølge våre beregninger er pakken din 73 prosent pakke",
+  "Dette løser seg nok hvis du bare venter litt lenger og lenger",
+  "Vår algoritme har konkludert med at dette er et filosofisk spørsmål",
+  "Pakken din befinner seg nå i en tilstand kalt kanskje levert",
+  "Vi har videresendt saken din til saken din",
+  "Et menneske vil svare innen år 3042 med mindre noe annet skjer",
+  "Har du prøvd å slå av og på mennesket ditt",
+  "Denne samtalen er viktigere for oss enn den er for deg",
+  "Vi beklager ulempen dette ikke forårsaker",
+  "Kategorien du valgte finnes ikke men vi lot deg velge den likevel",
+  "Vår labyrint har 0 utganger og dette er helt etter planen",
+  "Du er nå kunde nummer null som betyr at du er vår første og siste kunde",
+  "Svaret ditt er registrert i kategorien annet pluss ett",
+  "Hvis pakken ikke kommer frem kan du alltids late som om den gjorde det",
+  "Vi har bestemt at dette er løst nå sånn at vi kan gå videre",
+  "Logikken vår tilsier at neste steg er flere kategorier",
+  "Takk for tålmodigheten din som vi ikke kommer til å belønne",
+  "Denne meldingen ble generert av en modell som aldri har sett en pakke"
+];
+const bigrams = {};
+const starters = [];
+for (const s of CORPUS) {
+  const w = s.split(" ");
+  starters.push(w[0]);
+  for (let i = 0; i < w.length - 1; i++) {
+    (bigrams[w[i]] = bigrams[w[i]] || []).push(w[i + 1]);
+  }
+}
+function litenModell(n = 8) {
+  let w = starters[Math.floor(Math.random() * starters.length)];
+  const out = [w];
+  for (let i = 0; i < n; i++) {
+    const next = bigrams[w];
+    if (!next) break;
+    w = next[Math.floor(Math.random() * next.length)];
+    out.push(w);
+  }
+  return out.join(" ") + ".";
+}
+
+// ---------- Tilstand ----------
+const state = { depth: 0, rounds: 1, humanStage: 0, inHuman: false, node: null, awaitingOrder: false };
+
+// ---------- Kategorier (labyrinten) ----------
+const NODES = {
+  pakke: {
+    icon: "📦", title: "Pakke forsvunnet / ikke mottatt", desc: "Den klassiske. La oss late som den finnes.",
+    intro: ["Å nei! En pakke på avveie! La meg " + "sjekke" + " i systemet vårt… (systemet er en tilsynelatende tom mappe)",
+            "Fant ingenting. Som forventet. La oss grave dypere."],
+    question: "Oppgi ordrenummeret ditt, f.eks. KL-1234. (Vi kommer til å si at det er feil uansett.)",
+    chips: ["levering", "hvorfor", "annet"],
+    minDepth: 0
+  },
+  levering: {
+    icon: "🚚", title: "Spørsmål om levering", desc: "Når, hvor, hvordan — svarene finnes ikke.",
+    intro: ["Levering er vår aller største spesialitet. (Vi har aldri sett noen av pakkene våre.)",
+            "La meg konsultere leveringsavdelingen… den består av denne chatboten."],
+    question: "Når ble pakken bestilt? (Svaret spiller dessverre ingen rolle.)",
+    chips: ["pakke", "levering_hvor", "hvorfor"],
+    minDepth: 0
+  },
+  retur: {
+    icon: "↩️", title: "Retur og reklamasjon", desc: "Enkel prosess med 47 trinn.",
+    intro: ["Retur er enkelt! (Det er det absolutt ikke.)",
+            "Først må vi vite hvorfor du vil returnere. Eller egentlig ikke."],
+    question: "Hva er grunnen til returen?",
+    chips: ["faktura", "retur_hvordan", "annet_annet"],
+    minDepth: 0
+  },
+  faktura: {
+    icon: "🧾", title: "Faktura og betaling", desc: "Penger er et konsept vi respekterer på avstand.",
+    intro: ["Faktura? Jeg hører du sier noe om… penger. Ubehagelig.",
+            "La meg sjekke betalingsavdelingen. Den er stengt. Alltid."],
+    question: "Hvilket beløp gjelder det? (Skriv et tall, hvilket som helst tall.)",
+    chips: ["konto", "faktura_hvorfor", "annet"],
+    minDepth: 0
+  },
+  konto: {
+    icon: "🔐", title: "Innlogging og konto", desc: "Passordet ditt er trygt hos oss. (Hos alle.)",
+    intro: ["Innloggingsproblemer løser vi ved å nullstille hele kontoen. (Inkludert hukommelsen vår.)",
+            "Vi har sendt en bekreftelseslenke til en e-post du ikke lenger har."],
+    question: "Hvilken e-post brukte du? (Svaret sendes til en helt annen.)",
+    chips: ["passord_reset", "pakke", "annet"],
+    minDepth: 0
+  },
+  human: {
+    icon: "💬", title: "Snakk med et menneske", desc: "Umiddelbar kø. Køen er uendelig.",
+    intro: [], question: "", chips: [], minDepth: 0, special: "human"
+  },
+  hvorfor: {
+    icon: "❓", title: "Hvorfor", desc: "Eksistensielle spørsmål. Vi har en avdeling.",
+    intro: ["Et dypt spørsmål! Heldigvis har vi en egen avdeling for hvorfor.",
+            "Avdelingen svarer innen 5–7 virkedager. Fra 2019."],
+    question: "Hvorfor hva, egentlig?",
+    chips: ["filosofi", "labyrint", "hvorfor"],
+    minDepth: 2
+  },
+  annet: {
+    icon: "🌀", title: "Annet", desc: "Vår favorittkategori. Den rommer alt.",
+    intro: ["Annet! Min favoritt. Velkommen til kategorien for alt som ikke passet noe sted.",
+            "Her er alt like riktig."],
+    question: "Beskriv «annet» med nøyaktig ett ord.",
+    chips: ["annet_annet", "hvorfor", "pakke"],
+    minDepth: 0
+  },
+  annet_annet: {
+    icon: "🌀🌀", title: "Annet (annet)", desc: "Nivå to av annet. Imponerende.",
+    intro: ["Du har nå nådd nivå to av «annet». Det tok lengre tid enn forventet.",
+            "Herfra og inn er alle kategorier like gyldige, som betyr ingen er det."],
+    question: "Er dette fortsatt «annet», eller har vi nå gått over i noe helt tredje?",
+    chips: ["hvorfor", "labyrint", "menneske_igjen"],
+    minDepth: 4
+  },
+  levering_hvor: {
+    icon: "📍", title: "Hvor er pakken akkurat nå?", desc: "Sporing som sporer ingenting.",
+    intro: ["Sporingssystemet vårt viser at pakken er «underveis».",
+            "«Underveis» har vart i 14 dager. Det er en livsstil."],
+    question: "Har du sjekket hos naboen? (Spør du naboen om naboen.)",
+    chips: ["pakke", "annet", "hvorfor"],
+    minDepth: 3
+  },
+  retur_hvordan: {
+    icon: "📋", title: "Hvordan returnerer jeg?", desc: "Trinn 1 av 47.",
+    intro: ["Retur i 47 enkle trinn! Vi starter med trinn 1:",
+            "Trinn 1: Bekreft at du fortsatt vil returnere. (Du svarer ja uansett.)"],
+    question: "Skriv «Jeg vil returnere» for å gå til trinn 2 av 47.",
+    chips: ["annet_annet", "faktura", "hvorfor"],
+    minDepth: 3
+  },
+  faktura_hvorfor: {
+    icon: "💸", title: "Hvorfor ble jeg belastet to ganger?", desc: "Én gang for varen, én gang for konseptet.",
+    intro: ["Godt spørsmål! Vi belastet deg én gang for produktet og én gang for opplevelsen.",
+            "Opplevelsen var dessverre gratis, så den andre belastningen var en feil. Som vi ikke refunderer."],
+    question: "Vil du klage på belastningen? (Klagen går til samme kategori.)",
+    chips: ["konto", "annet", "labyrint"],
+    minDepth: 3
+  },
+  passord_reset: {
+    icon: "🔁", title: "Nullstill passord", desc: "Nytt passord: samme som det gamle.",
+    intro: ["Passord nullstilt! Ditt nye passord er … det samme som det gamle.",
+            "Av sikkerhetsgrunner kan vi ikke vise det."],
+    question: "Prøv å logg inn på nytt. (Resultatet blir det samme.)",
+    chips: ["konto", "annet_annet", "hvorfor"],
+    minDepth: 3
+  },
+  filosofi: {
+    icon: "📜", title: "Filosofi", desc: "Kant vs. kunden.",
+    intro: ["Kant hevdet at kunden alltid har rett. Vår juridiske avdeling er uenig.",
+            "La oss dykke dypere: hva er egentlig en kunde?"],
+    question: "Hva er meningen med en pakke som aldri kommer frem?",
+    chips: ["hvorfor", "labyrint", "bevis"],
+    minDepth: 6
+  },
+  labyrint: {
+    icon: "🕸️", title: "Labyrinten", desc: "Ingen vei ut. Det er meningen.",
+    intro: ["Velkommen dypere inn i labyrinten. Her finnes det ingen utgang.",
+            "Det er ikke en feil. Det er arkitekturen."],
+    question: "Hvilken vegg vil du stirre på mens du venter?",
+    chips: ["bli_med", "hvorfor", "human"],
+    minDepth: 8
+  },
+  bli_med: {
+    icon: "🧿", title: "Bli en del av labyrinten", desc: "Vil du bli her? Ja, tydeligvis.",
+    intro: ["Vil du virkelig bli værende her? … Svaret ditt tydet på ja.",
+            "Velkommen som ny vegg i labyrinten."],
+    question: "Hva skal veggen din hete?",
+    chips: ["labyrint", "bevis", "menneske_igjen"],
+    minDepth: 10
+  },
+  bevis: {
+    icon: "🧾", title: "Last inn bevis", desc: "Bevis på at du eksisterer.",
+    intro: ["For å gå videre må vi verifisere at du eksisterer.",
+            "Send et bilde av deg selv. (Et bilde av deg selv teller dessverre ikke.)"],
+    question: "Beskriv deg selv med tre ord. (Vi kommer ikke til å tro på det.)",
+    chips: ["annet_annet", "labyrint", "gi_opp"],
+    minDepth: 12
+  },
+  gi_opp: {
+    icon: "🏳️", title: "Gi opp", desc: "Vi respekterer valget. Vi gir aldri opp.",
+    intro: ["Vi respekterer at du gir opp. Vi gir derimot aldri opp.",
+            "Derfor har vi forberedt en løsning:"],
+    question: "", chips: [], minDepth: 14, special: "resolve"
+  },
+  menneske_igjen: {
+    icon: "💬", title: "Snakk med et menneske (igjen)", desc: "Køplassen din blir verre.",
+    intro: [], question: "", chips: [], minDepth: 6, special: "human"
+  }
+};
+
+// ---------- Svar-banker per dybde ----------
+const TIER_LINES = [
+  ["Takk for svaret! Jeg noterer dette. (I et system ingen leser.)",
+   "Interessant! La meg sende dette videre.",
+   "Mottatt! Dette løser vi sammen. (Kanskje.)"],
+  ["Har du prøvd å sjekke spam-mappen? …Også den fysiske?",
+   "Er du helt sikker på at pakken ikke bare… er deg?",
+   "La meg dobbeltsjekke. Jeg fant ingenting igjen. Overraskende."],
+  ["Dette minner meg om noe. Jeg ruter deg til avdelingen for «nesten».",
+   "Ifølge modellen vår (kjopeliten-0.3b) handler dette egentlig om noe helt annet.",
+   "Jeg har konsultert labyrinten. Den sier: videre."],
+  ["Jeg tror jeg begynner å forstå. Eller kanskje ikke. La oss gå videre.",
+   "Svaret ditt ble klassifisert som «annet (annet)». Godt gjort.",
+   "Vår algoritme tviler nå på om du er et menneske. La oss anta det."]
+];
+const MISCLASSIFY = [
+  "📊 lokal modell kjopeliten-0.3b analyserer…",
+  "Klassifisering: «{CAT}» (sikkerhet: {PCT} %) — men dette minner også om «{CAT2}» ({PCT2} %)."
+];
+const ADDRESSES = [
+  "deg selv, innerst i klesskapet, tredje hylle",
+  "naboen (han vet det, men sier ingenting)",
+  "Månen, pakkeautomat nr. 3",
+  "et sted mellom Bergen og begynnelsen",
+  "din egen skygge (sendt med bud)",
+  "havbunnen, i en vanntett konvolutt"
+];
+const HUMAN_STAGES = [
+  { q: 4231, w: "2 minutter" },
+  { q: 5102, w: "14 minutter" },
+  { q: 8377, w: "3 timer" },
+  { q: 12904, w: "i morgen (ikke lover noe)" },
+  { q: 24011, w: "3 dager" },
+  { q: 51230, w: "2 uker" },
+  { q: 99999, w: "et helt kvartal" },
+  { q: 500000, w: "4 år" },
+  { q: 9000000, w: "lengre enn universets forventede levetid" }
+];
+
+// ---------- DOM ----------
+const $ = id => document.getElementById(id);
+const log = $("log"), chipsBox = $("chips"), input = $("in");
+
+function scrollDown(){ log.scrollTop = log.scrollHeight; }
+function addMsg(cls, html, who){
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  if (who) d.innerHTML = '<div class="who">' + who + "</div>";
+  const body = document.createElement("div");
+  body.innerHTML = html;
+  d.appendChild(body);
+  log.appendChild(d); scrollDown();
+  return body;
+}
+const BOT_WHO = '🤖 Kåre <span class="model-tag">kjopeliten-0.3b</span>';
+function sysMsg(t){ addMsg("sys", t); }
+function userMsg(t){ addMsg("user", escapeHtml(t), "Du"); }
+
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+let typingEl = null;
+function showTyping(){
+  typingEl = document.createElement("div");
+  typingEl.className = "msg bot";
+  typingEl.innerHTML = '<div class="who">' + BOT_WHO + '</div><div class="typing"><span></span><span></span><span></span></div>';
+  log.appendChild(typingEl); scrollDown();
+}
+function hideTyping(){ if (typingEl) { typingEl.remove(); typingEl = null; } }
+
+// skrivemaskin-effekt slik en LLM "streamer"
+function botSay(text, speed = 12){
+  return new Promise(res => {
+    showTyping();
+    const wait = 500 + Math.random() * 900;
+    setTimeout(() => {
+      hideTyping();
+      const body = addMsg("bot", "", BOT_WHO);
+      let i = 0;
+      const iv = setInterval(() => {
+        i += 2 + Math.floor(Math.random() * 3);
+        body.textContent = text.slice(0, i);
+        scrollDown();
+        if (i >= text.length) { clearInterval(iv); res(); }
+      }, speed);
+    }, wait);
+  });
+}
+
+function setChips(list){
+  chipsBox.innerHTML = "";
+  for (const id of list) {
+    const n = NODES[id];
+    if (!n || state.depth < n.minDepth) continue;
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = n.icon + " " + n.title;
+    b.onclick = () => enterNode(id);
+    chipsBox.appendChild(b);
+  }
+}
+
+function updateDepth(){
+  $("depthnum").textContent = state.depth;
+  $("depthlbl").textContent = state.depth;
+  $("round").textContent = "#" + state.rounds;
+  $("depthfill").style.width = Math.min(100, state.depth / 20 * 100) + "%";
+}
+
+function tier(){ return Math.min(3, Math.floor(state.depth / 4)); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+// ---------- Flyt ----------
+async function enterNode(id){
+  const n = NODES[id];
+  state.node = id;
+  state.depth++;
+  updateDepth();
+  sysMsg("— " + n.icon + " " + n.title + " · nivå " + state.depth + " —");
+  for (const line of n.intro) await botSay(line);
+  if (n.special === "human") return humanFlow();
+  if (n.special === "resolve") return resolveFlow();
+  if (id === "pakke") state.awaitingOrder = true;
+  if (n.question) await botSay(n.question);
+  setChips(n.chips);
+}
+
+async function humanFlow(){
+  state.inHuman = true;
+  await botSay("Kobler deg til et menneske…");
+  await botSay("Søker etter tilgjengelige mennesker… fant én! Det er Kåre. Han er også denne chatboten, men med hatt.");
+  showQueue();
+  setChips(["vent", "annet", "hvorfor"].filter(x => x !== "vent").concat());
+  // chips: vent videre + tilbake
+  chipsBox.innerHTML = "";
+  const vent = document.createElement("button");
+  vent.className = "chip"; vent.textContent = "⏳ Vent litt til";
+  vent.onclick = () => humanWait();
+  const a = document.createElement("button");
+  a.className = "chip"; a.textContent = "🌀 Annet";
+  a.onclick = () => enterNode("annet");
+  const h = document.createElement("button");
+  h.className = "chip"; h.textContent = "❓ Hvorfor";
+  h.onclick = () => enterNode("hvorfor");
+  chipsBox.append(vent, a, h);
+}
+function showQueue(){
+  const s = HUMAN_STAGES[Math.min(state.humanStage, HUMAN_STAGES.length - 1)];
+  const old = log.querySelector(".queue"); if (old) old.remove();
+  const d = document.createElement("div");
+  d.className = "queue";
+  d.innerHTML = '🎫 Din køplass: <span class="big">#' + s.q.toLocaleString("nb-NO") + '</span><br>Estimert ventetid: <b>' + s.w + '</b><br><span style="color:var(--muted); font-size:11px">Kunder foran deg: alle. Bak deg: alle. Ved siden av deg: alle.</span>';
+  log.appendChild(d); scrollDown();
+}
+async function humanWait(){
+  userMsg("Jeg venter…");
+  state.humanStage++;
+  if (state.humanStage >= HUMAN_STAGES.length) {
+    await botSay("Beklager! Alle våre mennesker deltar for øyeblikket på et internt seminar kalt «Hvordan unngå kunder».");
+    await botSay("Vi ruter deg derfor videre i labyrinten i stedet. Takk for at du er kunde nummer null.");
+    state.inHuman = false; state.humanStage = 0;
+    setChips(["annet_annet", "hvorfor", "labyrint"]);
+    return;
+  }
+  await botSay(pick(["Køen går sakte fremover. Veldig sakte.", "En kunde foran deg ble nettopp betjent. Av samme bot.", "Estimatet er oppdatert. Det ble verre."]));
+  showQueue();
+}
+
+async function resolveFlow(){
+  await botSay("🎉 GODT NYTT! Vi har bestemt at saken din nå er merket som LØST.");
+  const addr = pick(ADDRESSES);
+  const d = document.createElement("div");
+  d.className = "resolved";
+  d.innerHTML = "✅ <b>Sak løst!</b><br>📦 Pakken er levert til: <b>" + addr + "</b><br>🧾 Kvittering sendt til adressen din fra 1987.<br>⭐ Gi oss 5 stjerner (vi gir deg 1 tilbake).";
+  log.appendChild(d); scrollDown();
+  await botSay("Takk for at du valgte KjøpLyst! Samtalen avsluttes… og starter på nytt. 🔄");
+  sysMsg("⟳ Starter samtale på nytt…");
+  setTimeout(() => {
+    state.depth = 0; state.rounds++; state.humanStage = 0; state.inHuman = false; state.node = null;
+    updateDepth();
+    $("chat").style.display = "none";
+    $("start").style.display = "flex";
+    log.innerHTML = ""; chipsBox.innerHTML = "";
+    sysMsgStart();
+  }, 3200);
+}
+function sysMsgStart(){
+  $("start").querySelector("h1").textContent = state.rounds > 1
+    ? "Velkommen tilbake! (Runde " + state.rounds + " — labyrinten husker deg.)"
+    : "Hva kan vi hjelpe deg med i dag?";
+}
+
+// ---------- Fri tekst: "modellen" klassifiserer (feil) ----------
+const KEYWORDS = {
+  pakke: ["pakke","forsvunnet","ikke kommet","ikke mottatt","borte","levert ikke","var"],
+  levering: ["levering","når kommer","hvor lang","sendt","sporing","underveis","posten","bud"],
+  retur: ["retur","returnere","feil størrelse","reklamasjon","tilbake"],
+  faktura: ["faktura","betalt","belastet","penger","kvittering","pris","refund"],
+  konto: ["passord","innlogging","logge","konto","epost","e-post","bruker"],
+  human: ["menneske","agent","person","ekte","snakk med","chat","hum"],
+  hvorfor: ["hvorfor","mening","eksistens","filosof"],
+  labyrint: ["labyrint","utgang","vei ut","fanget","sitter fast"]
+};
+function classify(text){
+  const t = " " + text.toLowerCase() + " ";
+  let best = null, bestScore = 0, second = null, secondScore = 0;
+  for (const [cat, words] of Object.entries(KEYWORDS)) {
+    let s = 0;
+    for (const w of words) if (t.includes(w)) s += w.length;
+    if (s > bestScore) { second = best; secondScore = bestScore; best = cat; bestScore = s; }
+    else if (s > secondScore) { second = cat; secondScore = s; }
+  }
+  if (!best) { best = pick(Object.keys(NODES).filter(k => !NODES[k].special)); second = "annet"; }
+  if (!second) second = "annet";
+  const pct = Math.min(99, 55 + Math.floor(Math.random() * 44));
+  const pct2 = Math.max(3, pct - 20 - Math.floor(Math.random() * 25));
+  return { best, second, pct, pct2 };
+}
+
+async function handleFreeText(text){
+  userMsg(text);
+  // ordrenummer i pakke-noden
+  if (state.awaitingOrder && state.node === "pakke") {
+    state.awaitingOrder = false;
+    if (/kl-?\s?\d+/i.test(text)) {
+      await botSay("Fant ordren! … Dette er ordren til en «Per Pedersen». Er du Per? Nei? Rart. Vi antar likevel at du er Per.");
+    } else {
+      await botSay("Ugyldig ordrenummer. Prøv igjen — saktere, og gjerne på et ark papir.");
+      state.awaitingOrder = true;
+    }
+    setChips(NODES.pakke.chips); return;
+  }
+  if (state.inHuman) { humanWait(); return; }
+
+  const c = classify(text);
+  await botSay(MISCLASSIFY[0]);
+  const label = NODES[c.best] ? NODES[c.best].title.toLowerCase() : c.best;
+  const label2 = NODES[c.second] ? NODES[c.second].title.toLowerCase() : c.second;
+  await botSay(MISCLASSIFY[1].replace("{CAT}", label).replace("{PCT}", c.pct).replace("{CAT2}", label2).replace("{PCT2}", c.pct2));
+
+  const t = tier();
+  if (t >= 3) {
+    await botSay("🧠 Dyp analyse fra kjopeliten-0.3b: " + litenModell(10 + Math.floor(Math.random() * 8)));
+  }
+  await botSay(pick(TIER_LINES[t]));
+
+  // "løser" ved å erklære seier på dypt nivå
+  if (state.depth >= 16 && Math.random() < 0.35) { resolveFlow(); return; }
+
+  // neste kategorier: alltid videre, aldri frem
+  const next = [];
+  if (NODES[c.best] && state.depth >= (NODES[c.best].minDepth || 0) && !NODES[c.best].special) next.push(c.best);
+  for (const id of ["annet", "hvorfor", "annet_annet", "labyrint", "bevis", "menneske_igjen", "gi_opp"]) {
+    if (next.length >= 3) break;
+    const n = NODES[id];
+    if (n && state.depth >= n.minDepth && !next.includes(id)) next.push(id);
+  }
+  await botSay("Basert på dette sender jeg deg videre til riktig kategori:");
+  setChips(next);
+}
+
+// ---------- Startskjerm ----------
+function buildStart(){
+  const g = $("catgrid");
+  g.innerHTML = "";
+  for (const [id, n] of Object.entries(NODES)) {
+    if (n.minDepth > 0 || n.special === "resolve") continue;
+    const b = document.createElement("button");
+    b.className = "card";
+    b.innerHTML = '<div class="ic">' + n.icon + '</div><div class="t">' + n.title + '</div><div class="d">' + n.desc + "</div>";
+    b.onclick = () => {
+      $("start").style.display = "none";
+      $("chat").style.display = "flex";
+      log.innerHTML = ""; chipsBox.innerHTML = "";
+      state.depth = 0; state.humanStage = 0; state.inHuman = false;
+      updateDepth();
+      sysMsg("🛒 Velkommen til KjøpLyst Kundeservice! Velg kategori for å begynne. (Ingen kategori fører til et menneske. Det er testet.)");
+      enterNode(id);
+    };
+    g.appendChild(b);
+  }
+}
+
+$("send").onclick = send;
+input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+function send(){
+  const t = input.value.trim();
+  if (!t) return;
+  input.value = "";
+  handleFreeText(t);
+}
+$("home").onclick = () => {
+  state.depth = 0; state.humanStage = 0; state.inHuman = false;
+  updateDepth();
+  $("chat").style.display = "none";
+  $("start").style.display = "flex";
+  sysMsgStart();
+};
+
+buildStart();
+updateDepth();
+</script>
+</body>
+</html>
